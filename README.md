@@ -1,3 +1,5 @@
+<img width="1902" height="911" alt="Screenshot 2026-12-03 141421" src="https://github.com/user-attachments/assets/116f4ce1-53aa-47a8-8b01-3cc5833940e8" />
+<img width="1917" height="912" alt="Screenshot 2026-12-03 141028" src="https://github.com/user-attachments/assets/71a7f2c9-c6aa-416e-b8a1-fd0572dc58cb" />
 # AgentGuard 🛡️
 ### Self-Hosted Pre-Execution Security & Action Gateway for Autonomous AI Agents
 
