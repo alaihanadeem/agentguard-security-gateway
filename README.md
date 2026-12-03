@@ -13,7 +13,8 @@
 ## 📸 Platform Previews
 
 ### 1. Enterprise Widescreen Security Command Center
-![AgentGuard Live Security Gateway](screenshots/landing_page.png)
+![AgentGuard Live Security Gateway](<img width="1902" height="911" alt="image" src="https://github.com/user-attachments/assets/df242b47-6d1e-42e1-8f21-29fcb80c00fa" />
+)
 
 ### 2. Multi-Tenant Super Admin Command Portal
 ![Super Admin Portal](<img width="1917" height="912" alt="image" src="https://github.com/user-attachments/assets/2e663b0f-df22-4f10-aeaa-f6705fc10774" />)
