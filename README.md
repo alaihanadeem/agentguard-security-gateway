@@ -17,7 +17,7 @@
 
 ### 2. Multi-Tenant Super Admin Command Portal
 ![Super Admin Portal](<img width="1917" height="912" alt="image" src="https://github.com/user-attachments/assets/2e663b0f-df22-4f10-aeaa-f6705fc10774" />)
- (<img width="1917" height="911" alt="image" src="https://github.com/user-attachments/assets/dcc5d206-4136-43bd-8467-8f005dc5b8b4" />)
+
 
 
 ---
