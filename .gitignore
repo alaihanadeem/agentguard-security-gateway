@@ -1,0 +1,17 @@
+# ==============================================================
+# LOCAL RUNTIME DATABASE & PRIVATE TENANT SECRETS
+# ==============================================================
+data/
+data/*
+scratch/
+scratch/*
+
+# Backups and temporary files
+*.bak
+*.bak_*
+*.backup_*
+*.log
+
+# System & OS
+.DS_Store
+Thumbs.db

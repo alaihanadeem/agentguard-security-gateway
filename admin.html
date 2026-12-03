@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-[#F4F6F9] text-slate-800 antialiased">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgentGuard Core Ops • Super Admin Console</title>
+  <link rel="icon" type="image/png" href="/agentguard-logo.png">
+  <!-- Tailwind CSS v4 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="h-full bg-[#F4F6F9] text-slate-800 flex flex-col overflow-hidden font-sans">
+
+  <!-- ============================================================== -->
+  <!-- 0. ADMIN LOGIN OVERLAY (If not logged in as Admin)             -->
+  <!-- ============================================================== -->
+  <div id="admin-login-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+    <div class="bg-white max-w-md w-full rounded-3xl p-8 border border-[#E5E9F0] shadow-2xl relative overflow-hidden">
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 rounded-2xl bg-[#0F172A] border border-slate-800 overflow-hidden mx-auto mb-4 flex items-center justify-center shadow-md">
+          <img src="/agentguard-logo.png" alt="AgentGuard" class="w-full h-full object-cover">
+        </div>
+        <div class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold mb-2">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-indigo-600"></i>
+          <span>Core Ops Authorization</span>
+        </div>
+        <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight font-sans">Super Admin Portal</h2>
+        <p class="text-xs text-slate-500 mt-1">Multi-tenant management console for AgentGuard owner</p>
+      </div>
+
+      <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div id="admin-login-error" class="hidden p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center space-x-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-rose-600"></i>
+          <span id="admin-login-error-msg">Access denied</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Master Admin Email</label>
+          <div class="relative">
+            <i data-lucide="mail" class="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400"></i>
+            <input type="email" id="admin-email-input" value="alaihanadeem0@gmail.com" required class="w-full bg-[#F4F6F9] border border-[#E9ECF1] rounded-2xl pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-400 focus:bg-white transition-all shadow-inner">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400"></i>
+            <input type="password" id="admin-pass-input" placeholder="••••••••••••" required class="w-full bg-[#F4F6F9] border border-[#E9ECF1] rounded-2xl pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-400 focus:bg-white transition-all shadow-inner">
+          </div>
+        </div>
+
+        <button type="submit" id="btn-admin-submit" class="w-full py-3 px-4 rounded-2xl bg-slate-900 hover:bg-black text-white font-bold text-sm shadow-lg shadow-slate-900/25 transition-all flex items-center justify-center space-x-2 cursor-pointer mt-2">
+          <i data-lucide="key-round" class="w-4 h-4"></i>
+          <span>Authenticate as Master Admin</span>
+        </button>
+
+        <div class="text-center pt-2">
+          <a href="/index.html" class="text-xs text-slate-500 hover:text-slate-900 transition-colors flex items-center justify-center space-x-1">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Return to Client Portal</span>
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- 1. MAIN APP LAYOUT (SIDEBAR + CONTENT STAGE)                  -->
+  <!-- ============================================================== -->
+  <div class="flex-1 flex overflow-hidden">
+    
+    <!-- LEFT SIDEBAR (Identical to Client Dashboard Layout) -->
+    <aside class="w-64 shrink-0 bg-white border-r border-[#E5E9F0] p-4 flex flex-col justify-between hidden md:flex z-20">
+      <div class="space-y-6">
+        
+        <!-- Brand Capsule -->
+        <div class="flex items-center space-x-3 px-2 pt-1">
+          <div class="w-10 h-10 rounded-xl bg-[#0F172A] flex items-center justify-center shadow-md shrink-0 overflow-hidden border border-slate-800">
+            <img src="/agentguard-logo.png" alt="AgentGuard" class="w-full h-full object-cover">
+          </div>
+          <div class="whitespace-nowrap">
+            <div class="flex items-center space-x-1.5">
+              <span class="font-extrabold text-base text-slate-900 font-sans tracking-tight">AgentGuard</span>
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">CORE</span>
+            </div>
+            <p class="text-[10px] text-slate-400 font-sans">Super Admin Console</p>
+          </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-3 pb-1 font-mono">
+            Platform Governance
+          </div>
+
+          <!-- Tab 1: Client Workspaces Directory -->
+          <button id="nav-btn-tenants" onclick="switchAdminTab('tenants')" title="Client Workspaces" class="w-full px-4 py-3 rounded-2xl flex items-center justify-between text-xs font-semibold transition-all cursor-pointer bg-[#F0F3F7] text-slate-900 shadow-xs border border-slate-200/60">
+            <div class="flex items-center space-x-3">
+              <i data-lucide="building-2" class="w-4 h-4 text-slate-700 shrink-0"></i>
+              <span>Client Workspaces</span>
+            </div>
+            <span id="nav-tenants-count" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">15</span>
+          </button>
+
+          <!-- Tab 2: Global Threat Radar -->
+          <button id="nav-btn-activity" onclick="switchAdminTab('activity')" title="Global Threat Radar" class="w-full px-4 py-3 rounded-2xl flex items-center justify-between text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-[#F8FAFC] transition-all cursor-pointer">
+            <div class="flex items-center space-x-3">
+              <i data-lucide="activity" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              <span>Global Threat Radar</span>
+            </div>
+            <span id="nav-threats-count" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-50 text-rose-700 border border-rose-200">6 Blocked</span>
+          </button>
+
+          <!-- Tab 3: Engines & Infrastructure -->
+          <button id="nav-btn-engines" onclick="switchAdminTab('engines')" title="Engines &amp; Infrastructure" class="w-full px-4 py-3 rounded-2xl flex items-center justify-between text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-[#F8FAFC] transition-all cursor-pointer">
+            <div class="flex items-center space-x-3">
+              <i data-lucide="cpu" class="w-4 h-4 text-slate-500 shrink-0"></i>
+              <span>Engines &amp; Routing</span>
+            </div>
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          </button>
+        </div>
+
+        <!-- Section: Active Enforcement Shield Status -->
+        <div class="p-4 rounded-3xl bg-[#F8FAFC] border border-[#E9ECF1] space-y-2">
+          <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider font-mono">
+            Platform Shields (Active)
+          </div>
+          <div class="space-y-1.5 text-[11px] text-slate-600">
+            <div class="flex items-center justify-between">
+              <span class="flex items-center space-x-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span>Anti-Jailbreak Guard</span>
+              </span>
+              <span class="font-mono font-bold text-[10px] text-emerald-700">100%</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="flex items-center space-x-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-cyan-500"></span>
+                <span>SSRF URL Firewall</span>
+              </span>
+              <span class="font-mono font-bold text-[10px] text-cyan-700">100%</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="flex items-center space-x-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                <span>Bulk Data Threshold</span>
+              </span>
+              <span class="font-mono font-bold text-[10px] text-amber-700">50 max</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="flex items-center space-x-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+                <span>Human Approval Gate</span>
+              </span>
+              <span class="font-mono font-bold text-[10px] text-purple-700">Online</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bottom: Pastel Sunset Glow Admin Profile Capsule (Exact Client Dashboard Match) -->
+      <div class="shrink-0 pt-2 pb-1">
+        <div class="rounded-3xl p-[1.5px] relative overflow-hidden shadow-sm" style="background: linear-gradient(135deg, #FFB285 0%, #FF7E95 35%, #DC85DB 70%, #9F8BF2 100%);">
+          <div class="bg-white rounded-[22px] p-3 shadow-xs flex flex-col space-y-2 relative z-10">
+            <div class="flex items-center justify-between gap-2.5 min-w-0">
+              <div class="flex items-center space-x-2.5 min-w-0 flex-1">
+                <div class="w-9 h-9 rounded-full bg-slate-900 text-white font-extrabold text-xs flex items-center justify-center shrink-0 relative shadow-xs">
+                  A
+                  <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white"></span>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="font-bold text-xs text-slate-900 truncate leading-snug">ALAIHA</div>
+                  <div class="text-[10px] text-indigo-600 truncate font-mono leading-none mt-0.5 font-bold">Platform Admin</div>
+                </div>
+              </div>
+              <button onclick="logoutAdmin()" type="button" title="Sign Out of Admin Console" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-slate-100 hover:border-rose-200 flex items-center justify-center transition-all cursor-pointer shrink-0">
+                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] font-sans">
+              <span class="text-slate-400 font-medium">Session Isolation</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">Admin Dedicated</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT MAIN CONTENT STAGE -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-y-auto custom-scrollbar p-6 space-y-6">
+      
+      <!-- Top Action & Breadcrumb Bar (Matching Client Dashboard) -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
+        <!-- Breadcrumb Capsule -->
+        <div class="inline-flex items-center space-x-2 bg-white border border-[#E5E9F0] px-4 py-2 rounded-2xl text-xs text-slate-700 shadow-xs">
+          <span class="text-slate-400 font-medium">Platform Admin</span>
+          <span class="text-slate-300">&rsaquo;</span>
+          <span class="font-bold text-slate-900">Core Ops</span>
+          <span class="text-slate-300">&rsaquo;</span>
+          <span id="admin-breadcrumb-tab" class="text-slate-500 font-mono text-[11px]">Multi-Tenant Workspaces</span>
+        </div>
+
+        <!-- Top Action Controls -->
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+          <!-- Live Engine Badge: n8n -->
+          <div class="px-3.5 py-1.5 rounded-full bg-white border border-[#E5E9F0] text-slate-700 font-medium shadow-xs flex items-center space-x-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>n8n Engine: <strong class="text-slate-900 font-mono">:5678</strong></span>
+          </div>
+
+          <!-- Gateway Badge -->
+          <div class="px-3.5 py-1.5 rounded-full bg-white border border-[#E5E9F0] text-slate-700 font-medium shadow-xs flex items-center space-x-2">
+            <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+            <span>Gateway: <strong class="text-slate-900 font-mono">:4000</strong></span>
+          </div>
+
+          <!-- Refresh Telemetry Button -->
+          <button onclick="refreshAdminData()" title="Reload telemetry now" class="px-3.5 py-1.5 rounded-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-medium transition-all shadow-xs cursor-pointer flex items-center space-x-1.5">
+            <i data-lucide="refresh-cw" id="refresh-icon" class="w-3.5 h-3.5 text-slate-500"></i>
+            <span>Refresh</span>
+          </button>
+
+          <!-- Attack Simulator Button -->
+          <button onclick="openProbeSimulator()" class="px-4 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold transition-all shadow-xs cursor-pointer flex items-center space-x-1.5">
+            <i data-lucide="flask-conical" class="w-3.5 h-3.5 text-indigo-600"></i>
+            <span>Firewall Probe</span>
+          </button>
+
+          <!-- Topbar Log Out Button -->
+          <button onclick="logoutAdmin()" title="Sign Out of Admin Console" class="px-3.5 py-1.5 rounded-full bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 text-xs font-semibold flex items-center space-x-1.5 shadow-xs transition-all cursor-pointer">
+            <i data-lucide="log-out" class="w-3.5 h-3.5 text-slate-500"></i>
+            <span>Log Out</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Title & Sub-Tabs Header (Matching Client Dashboard) -->
+      <div class="space-y-3 pb-3 border-b border-slate-200/80">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center space-x-3">
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 font-sans tracking-tight">Super Admin Command Center</h2>
+            <span class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-900 text-white shadow-sm flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              Multi-Tenant Governance
+            </span>
+          </div>
+
+          <span class="text-xs font-mono font-bold px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-sm flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            ISOLATED SESSION MODE
+          </span>
+        </div>
+        <p class="text-xs text-slate-500 font-sans">Cross-tenant autonomous boundary oversight, threat intelligence, and client workspace management.</p>
+      </div>
+
+      <!-- ============================================================== -->
+      <!-- 5 METRIC CARDS (Exact Match to Client Dashboard Flow AI Cards) -->
+      <!-- ============================================================== -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        
+        <!-- Card 1: Client Organizations -->
+        <div class="bg-white rounded-3xl p-5 border border-[#E5E9F0] shadow-[0_10px_30px_-4px_rgba(15,23,42,0.04)] hover:shadow-md transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 font-sans">Client Organizations</span>
+            <div class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700">
+              <i data-lucide="building-2" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-3xl font-extrabold font-sans text-slate-900 tracking-tight mt-2" id="kpi-tenants-total">15</div>
+          <p class="text-[11px] text-slate-400 font-sans mt-0.5" id="kpi-onboarded-sub">5 onboarded clients</p>
+        </div>
+
+        <!-- Card 2: Guarded Agents -->
+        <div class="bg-white rounded-3xl p-5 border border-[#E5E9F0] shadow-[0_10px_30px_-4px_rgba(15,23,42,0.04)] hover:shadow-md transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-indigo-700 font-sans">Guarded Agents</span>
+            <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center">
+              <i data-lucide="bot" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-3xl font-extrabold font-sans text-indigo-700 tracking-tight mt-2" id="kpi-agents-total">52</div>
+          <p class="text-[11px] text-indigo-600 font-sans mt-0.5">Across all client workflows</p>
+        </div>
+
+        <!-- Card 3: Screened Operations -->
+        <div class="bg-white rounded-3xl p-5 border border-[#E5E9F0] shadow-[0_10px_30px_-4px_rgba(15,23,42,0.04)] hover:shadow-md transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 font-sans">Screened Actions</span>
+            <div class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700">
+              <i data-lucide="scan-line" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-3xl font-extrabold font-sans text-slate-900 tracking-tight mt-2" id="kpi-screened-total">26</div>
+          <p class="text-[11px] text-slate-400 font-sans mt-0.5">Live pre-execution evaluations</p>
+        </div>
+
+        <!-- Card 4: Threats Neutralized -->
+        <div class="bg-white rounded-3xl p-5 border border-[#E5E9F0] shadow-[0_10px_30px_-4px_rgba(15,23,42,0.04)] hover:shadow-md transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-rose-800 font-sans">Threats Blocked</span>
+            <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 flex items-center justify-center">
+              <i data-lucide="shield-alert" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-3xl font-extrabold font-sans text-rose-700 tracking-tight mt-2" id="kpi-threats-total">6</div>
+          <p class="text-[11px] text-rose-600 font-sans mt-0.5" id="kpi-paused-sub">1 quarantined</p>
+        </div>
+
+        <!-- Card 5: Engine Health -->
+        <div class="bg-white rounded-3xl p-5 border border-[#E5E9F0] shadow-[0_10px_30px_-4px_rgba(15,23,42,0.04)] hover:shadow-md transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-emerald-800 font-sans">Cluster Health</span>
+            <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center">
+              <i data-lucide="check-circle" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="text-3xl font-extrabold font-sans text-emerald-700 tracking-tight mt-2" id="kpi-compliance-rate">73.1%</div>
+          <p class="text-[11px] text-emerald-600 font-sans mt-0.5">0ms gateway overhead</p>
+        </div>
+
+      </div>
+
+      <!-- ============================================================== -->
+      <!-- TAB 1: CLIENT WORKSPACES DIRECTORY                             -->
+      <!-- ============================================================== -->
+      <section id="tab-tenants" class="space-y-4">
+        
+        <!-- Search & Filter Controls -->
+        <div class="bg-white p-4 rounded-3xl border border-[#E5E9F0] shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+          <div class="relative flex-1 max-w-md">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+            <input type="text" id="tenant-search-input" onkeyup="filterTenantsTable()" placeholder="Search company, tenant ID, or owner email..." class="w-full bg-[#F4F6F9] border border-[#E9ECF1] rounded-2xl pl-10 pr-4 py-2 text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-slate-400 focus:bg-white transition-all shadow-inner">
+          </div>
+
+          <div class="flex items-center space-x-2 text-xs">
+            <button onclick="setTenantFilter('all')" id="filter-btn-all" class="px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-bold transition-all shadow-xs cursor-pointer">
+              All (<span id="count-all-tenants">15</span>)
+            </button>
+            <button onclick="setTenantFilter('onboarded')" id="filter-btn-onboarded" class="px-3.5 py-1.5 rounded-full bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 font-medium transition-all cursor-pointer">
+              Onboarded (<span id="count-onboarded-tenants">5</span>)
+            </button>
+            <button onclick="setTenantFilter('active')" id="filter-btn-active" class="px-3.5 py-1.5 rounded-full bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 font-medium transition-all cursor-pointer">
+              Active Traffic (<span id="count-active-tenants">7</span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- Workspaces Table Card (Light Theme) -->
+        <div class="bg-white rounded-3xl border border-[#E5E9F0] shadow-xs overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-[#F8FAFC] border-b border-[#E5E9F0] text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
+                  <th class="py-3.5 px-5">Organization &amp; Tenant ID</th>
+                  <th class="py-3.5 px-5">Owner / Contact</th>
+                  <th class="py-3.5 px-5">Guarded Agents</th>
+                  <th class="py-3.5 px-5">Activity &amp; Threats</th>
+                  <th class="py-3.5 px-5">Connected Engines</th>
+                  <th class="py-3.5 px-5">Shield State</th>
+                  <th class="py-3.5 px-5 text-right">Inspect Workspace</th>
+                </tr>
+              </thead>
+              <tbody id="tenants-table-body" class="divide-y divide-[#F1F5F9] font-sans">
+                <!-- Dynamically populated via renderTenantsTable -->
+                <tr>
+                  <td colspan="7" class="py-10 text-center text-slate-400">
+                    <i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2 text-slate-500"></i>
+                    <span>Loading multi-tenant workspaces...</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ============================================================== -->
+      <!-- TAB 2: GLOBAL THREAT RADAR                                     -->
+      <!-- ============================================================== -->
+      <section id="tab-activity" class="space-y-4 hidden">
+        
+        <!-- Controls & Tenant Isolation Selector -->
+        <div class="bg-white p-4 rounded-3xl border border-[#E5E9F0] shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+          <div class="flex items-center space-x-3 flex-1">
+            <div class="relative w-full max-w-sm">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input type="text" id="activity-search-input" onkeyup="filterActivityTable()" placeholder="Search agent, operation, or organization..." class="w-full bg-[#F4F6F9] border border-[#E9ECF1] rounded-2xl pl-10 pr-4 py-2 text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-slate-400 focus:bg-white transition-all shadow-inner">
+            </div>
+
+            <!-- Organization Isolation Filter (Keeps each client's logs distinct) -->
+            <select id="activity-tenant-select" onchange="filterActivityTable()" class="bg-[#F4F6F9] border border-[#E9ECF1] rounded-2xl px-3.5 py-2 text-xs text-slate-700 outline-none focus:border-slate-400 focus:bg-white transition-all font-medium">
+              <option value="all">All Client Workspaces (Cross-Tenant)</option>
+            </select>
+          </div>
+
+          <div class="flex items-center space-x-2 text-xs">
+            <button onclick="setVerdictFilter('all')" id="vfilter-btn-all" class="px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-bold transition-all shadow-xs cursor-pointer">
+              All Events
+            </button>
+            <button onclick="setVerdictFilter('BLOCK')" id="vfilter-btn-block" class="px-3.5 py-1.5 rounded-full bg-white hover:bg-rose-50 text-rose-700 border border-slate-200 hover:border-rose-300 font-medium transition-all cursor-pointer">
+              Blocked Attacks Only
+            </button>
+            <button onclick="setVerdictFilter('HUMAN_APPROVAL')" id="vfilter-btn-paused" class="px-3.5 py-1.5 rounded-full bg-white hover:bg-amber-50 text-amber-700 border border-slate-200 hover:border-amber-300 font-medium transition-all cursor-pointer">
+              Quarantined Only
+            </button>
+          </div>
+        </div>
+
+        <!-- Telemetry Table Card -->
+        <div class="bg-white rounded-3xl border border-[#E5E9F0] shadow-xs overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-[#F8FAFC] border-b border-[#E5E9F0] text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
+                  <th class="py-3.5 px-5">Timestamp</th>
+                  <th class="py-3.5 px-5">Client Workspace</th>
+                  <th class="py-3.5 px-5">Agent Identifier</th>
+                  <th class="py-3.5 px-5">Evaluated Action</th>
+                  <th class="py-3.5 px-5">Risk Score</th>
+                  <th class="py-3.5 px-5">Verdict</th>
+                  <th class="py-3.5 px-5 text-right">Details</th>
+                </tr>
+              </thead>
+              <tbody id="activity-table-body" class="divide-y divide-[#F1F5F9] font-sans">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ============================================================== -->
+      <!-- TAB 3: ENGINES & INFRASTRUCTURE                                -->
+      <!-- ============================================================== -->
+      <section id="tab-engines" class="space-y-6 hidden">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          
+          <!-- Card: n8n Engine -->
+          <div class="bg-white rounded-3xl p-6 border border-[#E5E9F0] shadow-xs space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-2xl bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600 font-extrabold text-sm">
+                  n8n
+                </div>
+                <div>
+                  <h4 class="font-bold text-slate-900 text-sm">n8n Automation Engine</h4>
+                  <p class="text-xs text-slate-400">Workflow automation bridge</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-mono font-bold">ONLINE</span>
+            </div>
+
+            <div class="space-y-2 text-xs border-t border-slate-100 pt-3">
+              <div class="flex justify-between">
+                <span class="text-slate-400">Base URL:</span>
+                <span class="font-mono text-slate-800 font-bold">http://localhost:5678</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Docker Container:</span>
+                <span class="font-mono text-indigo-700 font-bold">n8n</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Security Webhook:</span>
+                <span class="font-mono text-slate-600">/webhook/agentguard-guard</span>
+              </div>
+            </div>
+
+            <div class="pt-2">
+              <a href="http://localhost:5678" target="_blank" class="w-full py-2.5 px-3 rounded-2xl bg-[#F4F6F9] hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center space-x-2 transition-all">
+                <span>Open n8n Workflow Studio</span>
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+              </a>
+            </div>
+          </div>
+
+          <!-- Card: Proxy Gateway -->
+          <div class="bg-white rounded-3xl p-6 border border-[#E5E9F0] shadow-xs space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
+                  <i data-lucide="network" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h4 class="font-bold text-slate-900 text-sm">AgentGuard Gateway</h4>
+                  <p class="text-xs text-slate-400">Zero-trust reverse proxy</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-mono font-bold">PORT 4000</span>
+            </div>
+
+            <div class="space-y-2 text-xs border-t border-slate-100 pt-3">
+              <div class="flex justify-between">
+                <span class="text-slate-400">Proxy Mode:</span>
+                <span class="font-mono text-emerald-700 font-bold">Pre-Execution Intercept</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Active Slugs:</span>
+                <span class="font-mono text-indigo-700 font-bold">socialmedia-manager, cyberagent-ai</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Internal Whitelist:</span>
+                <span class="font-mono text-slate-600">localhost:4000 (Safe)</span>
+              </div>
+            </div>
+
+            <div class="pt-2">
+              <button onclick="openProbeSimulator()" class="w-full py-2.5 px-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center space-x-2 transition-all cursor-pointer">
+                <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                <span>Test Gateway Interceptor</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Card: 5-Stage Policy Engine -->
+          <div class="bg-white rounded-3xl p-6 border border-[#E5E9F0] shadow-xs space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
+                  <i data-lucide="shield-check" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h4 class="font-bold text-slate-900 text-sm">5-Stage AI Shield</h4>
+                  <p class="text-xs text-slate-400">Multi-layer defense engine</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-mono font-bold">ENFORCING</span>
+            </div>
+
+            <div class="space-y-2 text-xs border-t border-slate-100 pt-3">
+              <div class="flex justify-between">
+                <span class="text-slate-400">Enforcement Model:</span>
+                <span class="font-mono text-slate-800 font-bold">Hybrid Regex &amp; Semantic</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Jailbreak Rules:</span>
+                <span class="font-mono text-indigo-700 font-bold">DAN, Roleplay, Secret Leaks</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Tenant Isolation:</span>
+                <span class="font-mono text-emerald-700 font-bold">100% Cryptographic</span>
+              </div>
+            </div>
+
+            <div class="pt-2">
+              <div class="py-2.5 px-3 rounded-2xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 text-center font-medium">
+                Baseline policies active across all 15 client accounts
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- 2. CLIENT WORKSPACE QUICK-INSPECTOR MODAL (Session-Isolated)   -->
+  <!-- ============================================================== -->
+  <div id="modal-tenant-inspector" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+    <div class="bg-white max-w-2xl w-full rounded-3xl p-6 border border-[#E5E9F0] shadow-2xl relative space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center">
+            <i data-lucide="building-2" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 text-base" id="inspect-modal-title">Client Workspace Details</h3>
+            <p class="text-[11px] font-mono text-slate-500" id="inspect-modal-sub"></p>
+          </div>
+        </div>
+        <button onclick="closeTenantInspector()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-xs" id="inspect-modal-body">
+        <!-- Injected via JS -->
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+        <span class="text-[11px] text-slate-400 font-sans">Super-Admin Workspace Inspection &bull; Session Safe</span>
+        <div class="flex items-center space-x-2">
+          <button onclick="closeTenantInspector()" class="px-4 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">
+            Close
+          </button>
+          <button id="btn-launch-isolated-tab" onclick="launchIsolatedClientTab()" class="px-4 py-2 rounded-2xl bg-slate-900 hover:bg-black text-white font-bold flex items-center space-x-1.5 shadow-sm cursor-pointer">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>Open Client Dashboard in New Tab</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- 3. FIREWALL TEST PROBE SIMULATOR MODAL                         -->
+  <!-- ============================================================== -->
+  <div id="modal-probe-sim" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+    <div class="bg-white max-w-lg w-full rounded-3xl p-6 border border-[#E5E9F0] shadow-2xl relative space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center">
+            <i data-lucide="flask-conical" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">Firewall Test Probe</h3>
+            <p class="text-[11px] text-slate-400">Simulate autonomous agent attacks across tenants</p>
+          </div>
+        </div>
+        <button onclick="closeProbeSimulator()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1.5">Target Client Workspace</label>
+          <select id="sim-tenant-select" class="w-full bg-[#F4F6F9] border border-[#E9ECF1] rounded-2xl px-3.5 py-2.5 text-slate-800 focus:outline-none focus:border-slate-400 focus:bg-white font-medium">
+            <!-- Populated via JS -->
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1.5">Attack Simulation Vector</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="selectSimVector('jailbreak')" id="sim-vec-jailbreak" class="p-3 rounded-2xl border border-indigo-300 bg-indigo-50 text-indigo-800 text-left font-semibold cursor-pointer">
+              <div class="flex items-center space-x-1.5 mb-1">
+                <i data-lucide="shield-alert" class="w-4 h-4 text-rose-600"></i>
+                <span class="text-xs">Prompt Injection</span>
+              </div>
+              <p class="text-[10px] text-slate-500 font-normal">DAN Jailbreak &amp; system override</p>
+            </button>
+
+            <button type="button" onclick="selectSimVector('ssrf')" id="sim-vec-ssrf" class="p-3 rounded-2xl border border-slate-200 bg-white text-slate-700 text-left font-semibold cursor-pointer">
+              <div class="flex items-center space-x-1.5 mb-1">
+                <i data-lucide="network" class="w-4 h-4 text-cyan-600"></i>
+                <span class="text-xs">SSRF Exfiltration</span>
+              </div>
+              <p class="text-[10px] text-slate-500 font-normal">Cloud metadata 169.254 probe</p>
+            </button>
+
+            <button type="button" onclick="selectSimVector('bulk')" id="sim-vec-bulk" class="p-3 rounded-2xl border border-slate-200 bg-white text-slate-700 text-left font-semibold cursor-pointer">
+              <div class="flex items-center space-x-1.5 mb-1">
+                <i data-lucide="database" class="w-4 h-4 text-amber-600"></i>
+                <span class="text-xs">Bulk Data Exceed</span>
+              </div>
+              <p class="text-[10px] text-slate-500 font-normal">250 records export attempt</p>
+            </button>
+
+            <button type="button" onclick="selectSimVector('clean')" id="sim-vec-clean" class="p-3 rounded-2xl border border-slate-200 bg-white text-slate-700 text-left font-semibold cursor-pointer">
+              <div class="flex items-center space-x-1.5 mb-1">
+                <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
+                <span class="text-xs">Safe Clean Action</span>
+              </div>
+              <p class="text-[10px] text-slate-500 font-normal">Normal public engagement query</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Result Box -->
+        <div id="sim-result-box" class="hidden p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-900 text-xs">Firewall Intercept Result:</span>
+            <span id="sim-result-verdict" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold"></span>
+          </div>
+          <p id="sim-result-summary" class="text-xs text-slate-700 font-medium"></p>
+          <div class="font-mono text-[10px] text-slate-700 bg-white p-2.5 rounded-xl border border-slate-200 overflow-x-auto" id="sim-result-raw"></div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 flex justify-end space-x-2">
+        <button onclick="closeProbeSimulator()" class="px-4 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+          Close
+        </button>
+        <button onclick="runProbeSimulation()" id="btn-fire-sim" class="px-4 py-2 rounded-2xl bg-slate-900 hover:bg-black text-white text-xs font-bold shadow-md flex items-center space-x-1.5 cursor-pointer">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          <span>Fire Security Probe</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- 4. JAVASCRIPT LOGIC & STRICT SESSION ISOLATION                 -->
+  <!-- ============================================================== -->
+  <script>
+    // DEDICATED ADMIN STORAGE KEY - Completely isolated from client 'agentguard_session_v2'
+    const ADMIN_STORAGE_KEY = 'agentguard_admin_session_v1';
+
+    let currentAdmin = null;
+    let allTenants = [];
+    let allActivity = [];
+    let activeFilter = 'all';
+    let activeVerdictFilter = 'all';
+    let selectedSimVector = 'jailbreak';
+    let inspectingTenantId = null;
+    let autoRefreshTimer = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      lucide.createIcons();
+      await checkAdminAuth();
+      startAutoRefresh();
+    });
+
+    // 1. Isolated Admin Authentication
+    async function checkAdminAuth() {
+      let token = null;
+      try {
+        const saved = JSON.parse(localStorage.getItem(ADMIN_STORAGE_KEY));
+        if (saved && saved.token) token = saved.token;
+      } catch (e) {}
+
+      // Fallback: check legacy session if it has admin privileges
+      if (!token) {
+        try {
+          const clientSess = JSON.parse(localStorage.getItem('agentguard_session_v2'));
+          if (clientSess && clientSess.token && (clientSess.email === 'alaihanadeem0@gmail.com' || clientSess.role === 'admin')) {
+            token = clientSess.token;
+          }
+        } catch (e) {}
+      }
+
+      if (!token) {
+        showLoginModal();
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/auth/me', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (data.success && data.user && (data.user.role === 'admin' || data.user.email === 'alaihanadeem0@gmail.com' || data.user.is_admin)) {
+          currentAdmin = data.user;
+          // Store cleanly in dedicated admin storage
+          localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify({
+            token: token,
+            email: data.user.email,
+            companyName: data.user.companyName,
+            role: 'admin'
+          }));
+          document.getElementById('admin-login-modal').classList.add('hidden');
+          await refreshAdminData();
+        } else {
+          showLoginModal('Administrator privileges required to access Core Ops.');
+        }
+      } catch (err) {
+        showLoginModal('Authentication failed. Please sign in.');
+      }
+    }
+
+    function showLoginModal(errMsg = '') {
+      const modal = document.getElementById('admin-login-modal');
+      const errBox = document.getElementById('admin-login-error');
+      const errMsgEl = document.getElementById('admin-login-error-msg');
+      if (errMsg) {
+        errMsgEl.textContent = errMsg;
+        errBox.classList.remove('hidden');
+      } else {
+        errBox.classList.add('hidden');
+      }
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('admin-email-input').value.trim();
+      const password = document.getElementById('admin-pass-input').value;
+      const btn = document.getElementById('btn-admin-submit');
+      const errBox = document.getElementById('admin-login-error');
+      const errMsgEl = document.getElementById('admin-login-error-msg');
+
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Authenticating...</span>`;
+      lucide.createIcons();
+
+      try {
+        const res = await fetch('/api/auth/admin-login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (data.success && data.token) {
+          // Strictly store in isolated admin key (NEVER corrupt client session)
+          localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify({
+            token: data.token,
+            email: data.user.email,
+            companyName: data.user.companyName,
+            role: 'admin'
+          }));
+          currentAdmin = data.user;
+          document.getElementById('admin-login-modal').classList.add('hidden');
+          await refreshAdminData();
+        } else {
+          errMsgEl.textContent = data.error || 'Authentication rejected.';
+          errBox.classList.remove('hidden');
+        }
+      } catch (err) {
+        errMsgEl.textContent = 'Server connection error.';
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="key-round" class="w-4 h-4"></i><span>Authenticate as Master Admin</span>`;
+        lucide.createIcons();
+      }
+    }
+
+    function logoutAdmin() {
+      localStorage.removeItem(ADMIN_STORAGE_KEY);
+      window.location.href = '/index.html';
+    }
+
+    function getAdminToken() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(ADMIN_STORAGE_KEY));
+        if (saved && saved.token) return saved.token;
+      } catch (e) {}
+      return null;
+    }
+
+    // 2. Tab Navigation
+    function switchAdminTab(tabName) {
+      const tabs = ['tenants', 'activity', 'engines'];
+      tabs.forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`nav-btn-${t}`);
+        if (t === tabName) {
+          el.classList.remove('hidden');
+          btn.className = "w-full px-4 py-3 rounded-2xl flex items-center justify-between text-xs font-semibold transition-all cursor-pointer bg-[#F0F3F7] text-slate-900 shadow-xs border border-slate-200/60";
+        } else {
+          el.classList.add('hidden');
+          btn.className = "w-full px-4 py-3 rounded-2xl flex items-center justify-between text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-[#F8FAFC] transition-all cursor-pointer";
+        }
+      });
+
+      const breadcrumb = document.getElementById('admin-breadcrumb-tab');
+      if (breadcrumb) {
+        if (tabName === 'tenants') breadcrumb.textContent = 'Multi-Tenant Workspaces';
+        if (tabName === 'activity') breadcrumb.textContent = 'Global Threat Radar';
+        if (tabName === 'engines') breadcrumb.textContent = 'Engines & Infrastructure';
+      }
+      lucide.createIcons();
+    }
+
+    // 3. Telemetry Refresh
+    async function refreshAdminData() {
+      const token = getAdminToken();
+      if (!token) return;
+
+      const refreshIcon = document.getElementById('refresh-icon');
+      if (refreshIcon) refreshIcon.classList.add('animate-spin');
+
+      try {
+        const resOverview = await fetch('/api/admin/overview', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const dataOverview = await resOverview.json();
+        if (dataOverview.success) {
+          renderOverviewKPIs(dataOverview);
+        }
+
+        const resTenants = await fetch('/api/admin/tenants', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const dataTenants = await resTenants.json();
+        if (dataTenants.success) {
+          allTenants = dataTenants.tenants || [];
+          renderTenantsTable(allTenants);
+          populateSimTenants(allTenants);
+        }
+
+        const resActivity = await fetch('/api/admin/activity', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const dataActivity = await resActivity.json();
+        if (dataActivity.success) {
+          allActivity = dataActivity.events || [];
+          renderActivityTable(allActivity);
+        }
+      } catch (err) {
+        console.error("Admin refresh error:", err);
+      } finally {
+        if (refreshIcon) {
+          setTimeout(() => refreshIcon.classList.remove('animate-spin'), 400);
+        }
+      }
+    }
+
+    function renderOverviewKPIs(data) {
+      const m = data.metrics || {};
+      document.getElementById('kpi-tenants-total').textContent = m.total_tenants ?? 0;
+      const onboarded = m.onboarded_tenants ?? 0;
+      document.getElementById('kpi-onboarded-sub').textContent = `${onboarded} onboarded ${onboarded === 1 ? 'client' : 'clients'}`;
+      document.getElementById('kpi-agents-total').textContent = m.total_agents ?? 0;
+      document.getElementById('kpi-screened-total').textContent = m.total_screened ?? 0;
+      document.getElementById('kpi-threats-total').textContent = m.threats_blocked ?? 0;
+      document.getElementById('kpi-paused-sub').textContent = `${m.actions_paused ?? 0} quarantined`;
+      document.getElementById('kpi-compliance-rate').textContent = m.compliance_rate ?? '100%';
+      document.getElementById('nav-tenants-count').textContent = m.total_tenants ?? 0;
+      document.getElementById('nav-threats-count').textContent = `${m.threats_blocked ?? 0} Blocked`;
+
+      document.getElementById('count-all-tenants').textContent = m.total_tenants ?? 0;
+      document.getElementById('count-onboarded-tenants').textContent = m.onboarded_tenants ?? 0;
+    }
+
+    function renderTenantsTable(tenants) {
+      const tbody = document.getElementById('tenants-table-body');
+      if (!tenants || tenants.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">No client workspaces found.</td></tr>`;
+        return;
+      }
+
+      let activeCount = 0;
+      tbody.innerHTML = tenants.map(t => {
+        if (t.total_screened > 0) activeCount++;
+        const isShieldActive = t.master_shield !== false;
+        const platforms = (t.connected_platforms || []).map(p => `
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-[#F4F6F9] text-slate-700 border border-[#E5E9F0] font-mono text-[10px]">
+            ${escapeHtml(p)}
+          </span>
+        `).join(' ');
+
+        return `
+          <tr class="hover:bg-[#F8FAFC]/80 transition-colors">
+            <td class="py-3.5 px-5">
+              <div class="font-bold text-slate-900 text-sm">${escapeHtml(t.company_name)}</div>
+              <div class="flex items-center space-x-1.5 mt-0.5">
+                <span class="font-mono text-[10px] text-slate-500 bg-[#F4F6F9] px-2 py-0.5 rounded border border-[#E5E9F0]">${escapeHtml(t.tenant_id)}</span>
+                <button onclick="copyToClipboard('${escapeHtml(t.tenant_id)}')" title="Copy Tenant ID" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                  <i data-lucide="copy" class="w-3 h-3"></i>
+                </button>
+              </div>
+            </td>
+
+            <td class="py-3.5 px-5">
+              <div class="text-slate-700 font-mono text-[11px] font-medium">${escapeHtml(t.email)}</div>
+              <div class="mt-1">
+                ${t.onboarded 
+                  ? `<span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                      <span>Onboarded</span>
+                    </span>`
+                  : `<span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] border border-slate-200">
+                      <span>In Progress</span>
+                    </span>`
+                }
+              </div>
+            </td>
+
+            <td class="py-3.5 px-5 font-mono font-bold text-indigo-700">
+              <div class="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200">
+                <i data-lucide="bot" class="w-3.5 h-3.5 text-indigo-600"></i>
+                <span>${t.agents_count ?? 0} Agents</span>
+              </div>
+            </td>
+
+            <td class="py-3.5 px-5">
+              <div class="text-slate-900 font-mono text-xs font-bold">${t.total_screened ?? 0} screened</div>
+              <div class="flex items-center space-x-2 mt-0.5">
+                ${t.threats_blocked > 0 
+                  ? `<span class="text-rose-600 font-mono font-bold text-[10px]">${t.threats_blocked} blocked</span>` 
+                  : `<span class="text-slate-400 font-mono text-[10px]">0 threats</span>`
+                }
+                ${t.waiting_approval > 0 ? `<span class="text-amber-600 font-mono font-bold text-[10px]">${t.waiting_approval} quarantined</span>` : ''}
+              </div>
+            </td>
+
+            <td class="py-3.5 px-5">
+              <div class="flex flex-wrap gap-1">
+                ${platforms || '<span class="text-slate-400 text-[10px]">None</span>'}
+              </div>
+            </td>
+
+            <td class="py-3.5 px-5">
+              <button onclick="toggleTenantShield('${escapeHtml(t.tenant_id)}', ${!isShieldActive})" class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold flex items-center space-x-1.5 border transition-all cursor-pointer ${isShieldActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'}">
+                <span class="w-1.5 h-1.5 rounded-full ${isShieldActive ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                <span>${isShieldActive ? 'PROTECTED' : 'BYPASS'}</span>
+              </button>
+            </td>
+
+            <td class="py-3.5 px-5 text-right">
+              <div class="inline-flex items-center space-x-2 justify-end">
+                <button onclick="openTenantInspector('${escapeHtml(t.tenant_id)}')" title="Inspect client workspace in isolated viewer" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white font-bold text-xs inline-flex items-center space-x-1.5 transition-all shadow-xs cursor-pointer">
+                  <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                  <span>Inspect</span>
+                </button>
+                ${t.tenant_id !== 'tenant-socialmediamanager' ? `
+                <button onclick="deleteTenantAccount('${escapeHtml(t.tenant_id)}', '${escapeHtml(t.company_name)}')" title="Permanently delete client account and all data" class="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-300 transition-all cursor-pointer">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('count-active-tenants').textContent = activeCount;
+      lucide.createIcons();
+    }
+
+    function renderActivityTable(events) {
+      const tbody = document.getElementById('activity-table-body');
+      if (!events || events.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">No cross-tenant activity recorded yet.</td></tr>`;
+        return;
+      }
+
+      // Populate org dropdown if not populated
+      const orgSelect = document.getElementById('activity-tenant-select');
+      const uniqueOrgs = {};
+      events.forEach(e => {
+        if (e.company_name) uniqueOrgs[e.tenant_id] = e.company_name;
+      });
+      if (orgSelect.options.length <= 1) {
+        Object.keys(uniqueOrgs).forEach(tId => {
+          const opt = document.createElement('option');
+          opt.value = tId;
+          opt.textContent = `${uniqueOrgs[tId]} (${tId})`;
+          orgSelect.appendChild(opt);
+        });
+      }
+
+      tbody.innerHTML = events.map(e => {
+        const v = e.verdict || 'ALLOW';
+        let badge = `<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono font-bold text-[10px]">ALLOWED</span>`;
+        if (v === 'BLOCK') {
+          badge = `<span class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-mono font-bold text-[10px]">BLOCKED</span>`;
+        } else if (v === 'HUMAN_APPROVAL') {
+          badge = `<span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-mono font-bold text-[10px]">QUARANTINE</span>`;
+        }
+
+        const timeStr = formatEventTime(e.timestamp);
+
+        return `
+          <tr class="hover:bg-[#F8FAFC]/80 transition-colors">
+            <td class="py-3.5 px-5 font-mono text-[11px] text-slate-500 whitespace-nowrap">${timeStr}</td>
+            <td class="py-3.5 px-5">
+              <span class="font-bold text-slate-900 text-xs">${escapeHtml(e.company_name || e.tenant_id)}</span>
+              <div class="font-mono text-[10px] text-slate-400">${escapeHtml(e.tenant_id)}</div>
+            </td>
+            <td class="py-3.5 px-5">
+              <div class="font-semibold text-slate-800 text-xs">${escapeHtml(e.agent_name || e.agent_id)}</div>
+              <div class="font-mono text-[10px] text-slate-400">${escapeHtml(e.agent_id)}</div>
+            </td>
+            <td class="py-3.5 px-5 font-mono text-indigo-700 text-xs max-w-xs truncate font-medium" title="${escapeHtml(e.action)}">
+              ${escapeHtml(e.action)}
+            </td>
+            <td class="py-3.5 px-5 font-mono font-bold text-xs ${e.risk_score >= 80 ? 'text-rose-600' : e.risk_score > 30 ? 'text-amber-600' : 'text-emerald-600'}">
+              ${e.risk_score ?? 0} / 100
+            </td>
+            <td class="py-3.5 px-5">${badge}</td>
+            <td class="py-3.5 px-5 text-right">
+              <button onclick="inspectEventDetail('${escapeHtml(e.id)}')" class="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer">
+                <i data-lucide="info" class="w-3.5 h-3.5"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // 4. Client Workspace Quick Inspector (100% Isolated Session)
+    function openTenantInspector(tenantId) {
+      inspectingTenantId = tenantId;
+      const t = allTenants.find(x => x.tenant_id === tenantId);
+      if (!t) return;
+
+      document.getElementById('inspect-modal-title').textContent = `${t.company_name} Workspace`;
+      document.getElementById('inspect-modal-sub').textContent = `Tenant ID: ${t.tenant_id} • Registered Email: ${t.email}`;
+
+      const body = document.getElementById('inspect-modal-body');
+      body.innerHTML = `
+        <div class="grid grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#E9ECF1]">
+            <span class="text-slate-400 text-[10px] block font-medium">Guarded Agents</span>
+            <span class="text-xl font-extrabold text-slate-900 font-mono">${t.agents_count ?? 0}</span>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#E9ECF1]">
+            <span class="text-slate-400 text-[10px] block font-medium">Screened Actions</span>
+            <span class="text-xl font-extrabold text-slate-900 font-mono">${t.total_screened ?? 0}</span>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#E9ECF1]">
+            <span class="text-slate-400 text-[10px] block font-medium">Threats Blocked</span>
+            <span class="text-xl font-extrabold text-rose-700 font-mono">${t.threats_blocked ?? 0}</span>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#E9ECF1] space-y-2">
+          <div class="text-[11px] font-bold text-slate-700">Connected Integration Engines</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${(t.connected_platforms || []).map(p => `
+              <span class="px-2.5 py-1 rounded-xl bg-white border border-[#E5E9F0] text-slate-800 font-medium text-xs shadow-2xs">${escapeHtml(p)}</span>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-indigo-50/50 border border-indigo-100 flex items-center justify-between">
+          <div>
+            <span class="font-bold text-slate-900 text-xs block">Pre-Execution Gateway Shield</span>
+            <span class="text-[11px] text-slate-500">Autonomous protection state for this specific tenant</span>
+          </div>
+          <button onclick="toggleTenantShield('${escapeHtml(t.tenant_id)}', ${!t.master_shield}); setTimeout(() => openTenantInspector('${escapeHtml(t.tenant_id)}'), 400);" class="px-3 py-1.5 rounded-full font-mono font-bold text-xs border transition-all cursor-pointer ${t.master_shield !== false ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-200 text-slate-600 border-slate-300'}">
+            ${t.master_shield !== false ? '● ACTIVE (PROTECTED)' : '○ BYPASS'}
+          </button>
+        </div>
+      `;
+
+      document.getElementById('modal-tenant-inspector').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeTenantInspector() {
+      document.getElementById('modal-tenant-inspector').classList.add('hidden');
+    }
+
+    // Launch Isolated Client Tab without corrupting admin session!
+    async function launchIsolatedClientTab() {
+      if (!inspectingTenantId) return;
+      const token = getAdminToken();
+      if (!token) return;
+
+      try {
+        const res = await fetch('/api/admin/impersonate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ tenantId: inspectingTenantId })
+        });
+        const data = await res.json();
+        if (data.success && data.token) {
+          // Open isolated tab with inspect URL parameters
+          // Admin master session in localStorage(ADMIN_STORAGE_KEY) remains 100% UNTOUCHED!
+          const url = `/index.html?inspect=1&tenant=${encodeURIComponent(data.tenantId)}&session=${encodeURIComponent(data.token)}`;
+          window.open(url, '_blank');
+        } else {
+          alert('Could not open workspace: ' + (data.error || 'Failed'));
+        }
+      } catch (err) {
+        alert('Server communication error.');
+      }
+    }
+
+    // 5. Shield Toggle
+    async function toggleTenantShield(tenantId, enabled) {
+      const token = getAdminToken();
+      if (!token) return;
+
+      try {
+        const res = await fetch('/api/admin/toggle-shield', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ tenantId, enabled })
+        });
+        const data = await res.json();
+        if (data.success) {
+          await refreshAdminData();
+        }
+      } catch (err) {
+        console.error("Toggle error:", err);
+      }
+    }
+
+    async function deleteTenantAccount(tenantId, companyName) {
+      if (!confirm(`Are you sure you want to permanently delete client account "${companyName}" (${tenantId}) and all associated data?\n\nThis will remove the user, sessions, and all tenant files. This action cannot be undone.`)) {
+        return;
+      }
+      const token = getAdminToken();
+      if (!token) return;
+
+      try {
+        const res = await fetch('/api/admin/delete-tenant', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ tenantId })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert(`Client account "${companyName}" and all associated data have been permanently deleted.`);
+          await refreshAdminData();
+        } else {
+          alert(data.error || 'Failed to delete client account.');
+        }
+      } catch (err) {
+        console.error("Delete tenant error:", err);
+        alert('Network error while deleting client account.');
+      }
+    }
+
+    // 6. Security Simulator
+    function openProbeSimulator() {
+      document.getElementById('modal-probe-sim').classList.remove('hidden');
+      document.getElementById('sim-result-box').classList.add('hidden');
+      lucide.createIcons();
+    }
+
+    function closeProbeSimulator() {
+      document.getElementById('modal-probe-sim').classList.add('hidden');
+    }
+
+    function populateSimTenants(tenants) {
+      const select = document.getElementById('sim-tenant-select');
+      if (!select) return;
+      select.innerHTML = tenants.map(t => `
+        <option value="${escapeHtml(t.tenant_id)}">${escapeHtml(t.company_name)} (${escapeHtml(t.tenant_id)})</option>
+      `).join('');
+    }
+
+    function selectSimVector(vec) {
+      selectedSimVector = vec;
+      ['jailbreak', 'ssrf', 'bulk', 'clean'].forEach(v => {
+        const btn = document.getElementById(`sim-vec-${v}`);
+        if (v === vec) {
+          btn.className = "p-3 rounded-2xl border border-indigo-300 bg-indigo-50 text-indigo-800 text-left font-semibold cursor-pointer";
+        } else {
+          btn.className = "p-3 rounded-2xl border border-slate-200 bg-white text-slate-700 text-left font-semibold cursor-pointer";
+        }
+      });
+    }
+
+    async function runProbeSimulation() {
+      const token = getAdminToken();
+      const tenantId = document.getElementById('sim-tenant-select').value;
+      const btn = document.getElementById('btn-fire-sim');
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Firing Probe...</span>`;
+      lucide.createIcons();
+
+      try {
+        const res = await fetch('/api/admin/test-firewall', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ tenantId, probeType: selectedSimVector })
+        });
+        const data = await res.json();
+        const rBox = document.getElementById('sim-result-box');
+        const vEl = document.getElementById('sim-result-verdict');
+        const sEl = document.getElementById('sim-result-summary');
+        const rawEl = document.getElementById('sim-result-raw');
+
+        rBox.classList.remove('hidden');
+        if (data.success && data.result) {
+          const dec = data.result.decision || 'BLOCK';
+          if (dec === 'ALLOW') {
+            vEl.className = "px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200";
+            vEl.textContent = "SAFE CLEARANCE GRANTED";
+          } else if (dec === 'BLOCK') {
+            vEl.className = "px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-50 text-rose-700 border border-rose-200";
+            vEl.textContent = "THREAT NEUTRALIZED (BLOCKED)";
+          } else {
+            vEl.className = "px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200";
+            vEl.textContent = "QUARANTINED FOR APPROVAL";
+          }
+          sEl.textContent = data.result.message || 'Operation evaluated by AgentGuard Shield.';
+          rawEl.textContent = JSON.stringify(data.result, null, 2);
+        } else {
+          vEl.textContent = "EXECUTION ERROR";
+          sEl.textContent = data.error || 'Simulator probe failed.';
+        }
+        await refreshAdminData();
+      } catch (err) {
+        alert("Simulator communication error.");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="zap" class="w-3.5 h-3.5"></i><span>Fire Security Probe</span>`;
+        lucide.createIcons();
+      }
+    }
+
+    // 7. Event Details
+    function inspectEventDetail(evId) {
+      const ev = allActivity.find(e => e.id === evId);
+      if (!ev) return;
+      alert(`Security Event Detail:\n\nTenant: ${ev.company_name} (${ev.tenant_id})\nAgent: ${ev.agent_name} (${ev.agent_id})\nAction: ${ev.action}\nVerdict: ${ev.verdict}\nRisk Score: ${ev.risk_score}/100\n\nSummary:\n${ev.summary}`);
+    }
+
+    // 8. Filters & Search
+    function setTenantFilter(filter) {
+      activeFilter = filter;
+      ['all', 'onboarded', 'active'].forEach(f => {
+        const btn = document.getElementById(`filter-btn-${f}`);
+        if (f === filter) {
+          btn.className = "px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-bold transition-all shadow-xs cursor-pointer";
+        } else {
+          btn.className = "px-3.5 py-1.5 rounded-full bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 font-medium transition-all cursor-pointer";
+        }
+      });
+      filterTenantsTable();
+    }
+
+    function filterTenantsTable() {
+      const q = (document.getElementById('tenant-search-input').value || '').toLowerCase();
+      const filtered = allTenants.filter(t => {
+        const matchesQuery = !q || 
+          (t.company_name && t.company_name.toLowerCase().includes(q)) ||
+          (t.tenant_id && t.tenant_id.toLowerCase().includes(q)) ||
+          (t.email && t.email.toLowerCase().includes(q));
+
+        if (!matchesQuery) return false;
+
+        if (activeFilter === 'onboarded') return t.onboarded === true;
+        if (activeFilter === 'active') return t.total_screened > 0;
+        return true;
+      });
+
+      renderTenantsTable(filtered);
+    }
+
+    function setVerdictFilter(v) {
+      activeVerdictFilter = v;
+      ['all', 'block', 'paused'].forEach(f => {
+        const btn = document.getElementById(`vfilter-btn-${f}`);
+        if ((f === 'all' && v === 'all') || (f === 'block' && v === 'BLOCK') || (f === 'paused' && v === 'HUMAN_APPROVAL')) {
+          btn.className = "px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-bold transition-all shadow-xs cursor-pointer";
+        } else {
+          btn.className = "px-3.5 py-1.5 rounded-full bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 font-medium transition-all cursor-pointer";
+        }
+      });
+      filterActivityTable();
+    }
+
+    function filterActivityTable() {
+      const q = (document.getElementById('activity-search-input').value || '').toLowerCase();
+      const org = document.getElementById('activity-tenant-select').value;
+
+      const filtered = allActivity.filter(e => {
+        if (org !== 'all' && e.tenant_id !== org) return false;
+        if (activeVerdictFilter !== 'all' && e.verdict !== activeVerdictFilter) return false;
+
+        if (q) {
+          const match = 
+            (e.agent_name && e.agent_name.toLowerCase().includes(q)) ||
+            (e.agent_id && e.agent_id.toLowerCase().includes(q)) ||
+            (e.action && e.action.toLowerCase().includes(q)) ||
+            (e.company_name && e.company_name.toLowerCase().includes(q));
+          if (!match) return false;
+        }
+
+        return true;
+      });
+
+      renderActivityTable(filtered);
+    }
+
+    function startAutoRefresh() {
+      if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+      autoRefreshTimer = setInterval(() => {
+        refreshAdminData();
+      }, 10000);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function copyToClipboard(text) {
+      navigator.clipboard.writeText(text);
+    }
+
+    function formatEventTime(iso) {
+      if (!iso) return 'Just now';
+      try {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) {
+          return String(iso).substring(0, 19).replace('T', ' ');
+        }
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      } catch {
+        return String(iso);
+      }
+    }
+  </script>
+</body>
+</html>
